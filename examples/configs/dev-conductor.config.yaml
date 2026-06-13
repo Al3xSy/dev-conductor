@@ -1,0 +1,50 @@
+version: 1
+
+defaults:
+  workspaceRoot: ".agent-workspaces"
+  runsRoot: ".agent-runs"
+  database: ".agent-workflow/state.json"
+
+agents:
+  codex:
+    type: codex-cli
+    command: "codex"
+
+  claude:
+    type: claude-code
+    command: "claude"
+
+taskSources:
+  local:
+    type: local-markdown
+
+scm:
+  default:
+    type: local-git
+    baseBranch: "main"
+    branchPrefix: "agent/"
+    remote: "origin"
+    # Keep pull-request and push behavior opt-in. When false, scm.create_pr
+    # records a local stub instead of committing/pushing/opening a PR.
+    enablePush: false
+    enablePullRequest: false
+
+verification:
+  lint: ""
+  test: ""
+  build: ""
+
+security:
+  redactEnvPatterns:
+    - TOKEN
+    - SECRET
+    - PASSWORD
+    - API_KEY
+    - PRIVATE_KEY
+  requireConfirmationFor:
+    - commit
+    - push
+    - create_pr
+    - merge
+    - delete_branch
+    - destructive_command

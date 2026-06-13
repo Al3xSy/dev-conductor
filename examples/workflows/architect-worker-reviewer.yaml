@@ -1,0 +1,121 @@
+name: architect-worker-reviewer
+version: 1
+
+inputs:
+  task:
+    source: task
+  repository:
+    source: scm
+
+agents:
+  architect:
+    provider: codex-cli
+    role: architect
+    mode: plan-only
+
+  worker:
+    provider: codex-cli
+    role: worker
+    mode: edit
+
+  reviewer:
+    provider: claude-code
+    role: reviewer
+    mode: read-only
+
+states:
+  - id: fetch_task
+    type: task.fetch
+
+  - id: architect_plan
+    type: agent.run
+    agent: architect
+    prompt: prompts/architect-plan.md
+
+  - id: approve_plan
+    type: gate.human
+    message: Review and approve the implementation plan.
+    options:
+      - approve
+      - request_changes
+      - stop
+
+  - id: implement
+    type: agent.run
+    agent: worker
+    prompt: prompts/worker-implement.md
+
+  - id: verify
+    type: command.run
+    commands:
+      - name: lint
+        run: "{{config.verification.lint}}"
+        optional: true
+      - name: test
+        run: "{{config.verification.test}}"
+        optional: true
+      - name: build
+        run: "{{config.verification.build}}"
+        optional: true
+
+  - id: review
+    type: agent.run
+    agent: reviewer
+    prompt: prompts/reviewer.md
+    fresh_session: true
+    read_only: true
+
+  - id: review_decision
+    type: gate.human
+    message: Decide what to do with the review.
+    options:
+      - send_to_worker
+      - run_another_review
+      - accept
+      - stop
+
+  - id: fix_from_review
+    type: agent.run
+    agent: worker
+    prompt: prompts/worker-fix-from-review.md
+    resume_session: true
+
+  - id: create_pr
+    type: scm.create_pr
+    requires_confirmation: true
+
+  - id: done
+    type: terminal.success
+
+transitions:
+  fetch_task:
+    default: architect_plan
+
+  architect_plan:
+    default: approve_plan
+
+  approve_plan:
+    approve: implement
+    request_changes: architect_plan
+    stop: paused
+
+  implement:
+    default: verify
+
+  verify:
+    default: review
+
+  review:
+    default: review_decision
+
+  review_decision:
+    send_to_worker: fix_from_review
+    run_another_review: review
+    accept: create_pr
+    stop: paused
+
+  fix_from_review:
+    default: verify
+
+  create_pr:
+    default: done

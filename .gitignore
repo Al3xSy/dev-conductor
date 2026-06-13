@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+*.local
+.agent-runs/
+.agent-workspaces/
+.agent-workflow/
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
