@@ -43,7 +43,7 @@
   "devDependencies": {
     "@types/node": "^20.17.10",
     "typescript": "^5.7.2",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.11"
   },
   "engines": {
     "node": ">=20"
